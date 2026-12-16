@@ -1,6 +1,7 @@
 """Download, clean and store daily stock prices."""
 from __future__ import annotations
 
+import argparse
 import sqlite3
 from pathlib import Path
 
@@ -41,11 +42,31 @@ def save_to_sqlite(long: pd.DataFrame, db_path: str | Path, table: str = "prices
     return len(long)
 
 
+def load_prices(db_path: str | Path, table: str = "prices") -> pd.DataFrame:
+    """Read stored prices back as a wide table (index = date, columns = tickers)."""
+    with sqlite3.connect(db_path) as conn:
+        long = pd.read_sql_query(f'SELECT date, ticker, close FROM "{table}"', conn, parse_dates=["date"])
+    return long.pivot(index="date", columns="ticker", values="close").sort_index()
+
+
 def run(tickers: list[str], start: str, db_path: str | Path = "prices.db") -> int:
     prices = clean_prices(download_prices(tickers, start))
     return save_to_sqlite(to_long(prices), db_path)
 
 
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Download and store daily stock prices.")
+    parser.add_argument("tickers", nargs="*", default=["AAPL", "MSFT", "SAP.DE"], help="ticker symbols")
+    parser.add_argument("--start", default="2020-01-01", help="start date (YYYY-MM-DD)")
+    parser.add_argument("--db", default="prices.db", help="SQLite file to write")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    rows = run(args.tickers, start=args.start, db_path=args.db)
+    print(f"Saved {rows} rows for {', '.join(args.tickers)} to {args.db}")
+
+
 if __name__ == "__main__":
-    rows = run(["AAPL", "MSFT", "SAP.DE"], start="2020-01-01")
-    print(f"Saved {rows} rows to prices.db")
+    main()
