@@ -5,7 +5,23 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from pipeline import clean_prices, save_to_sqlite, to_long  # noqa: E402
+from pipeline import clean_prices, load_prices, parse_args, save_to_sqlite, to_long  # noqa: E402
+
+
+def test_roundtrip_sqlite(tmp_path):
+    cleaned = clean_prices(sample())
+    save_to_sqlite(to_long(cleaned), tmp_path / "p.db")
+    loaded = load_prices(tmp_path / "p.db")
+    assert list(loaded.columns) == ["AAA", "BBB"]
+    assert len(loaded) == len(cleaned)
+    assert loaded.loc["2024-01-02", "BBB"] == 20.5
+
+
+def test_parse_args_defaults_and_overrides():
+    args = parse_args([])
+    assert args.tickers == ["AAPL", "MSFT", "SAP.DE"]
+    args = parse_args(["TSLA", "--start", "2022-01-01", "--db", "x.db"])
+    assert args.tickers == ["TSLA"] and args.start == "2022-01-01" and args.db == "x.db"
 
 
 def sample() -> pd.DataFrame:
