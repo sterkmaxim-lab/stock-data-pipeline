@@ -1,5 +1,7 @@
 # stock-data-pipeline
 
+![stock-data-pipeline](docs/banner.png)
+
 [![CI](https://github.com/sterkmaxim-lab/stock-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/sterkmaxim-lab/stock-data-pipeline/actions/workflows/ci.yml)
 
 Small Python pipeline that downloads daily stock prices, cleans them with pandas and stores them in SQLite.
